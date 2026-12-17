@@ -1,0 +1,355 @@
+
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Le Mie Ricette</title>
+
+<style>
+body {
+    margin: 0;
+    font-family: Arial, sans-serif;
+    background: #fff3e0;
+    color: #333;
+}
+
+header {
+    background: #8b4513;
+    color: white;
+    padding: 22px;
+    text-align: center;
+}
+
+nav {
+    background: #663311;
+    padding: 12px;
+    text-align: center;
+}
+
+nav button {
+    padding: 12px 18px;
+    margin: 4px;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+}
+
+.contenitore {
+    background: white;
+    max-width: 600px;
+    margin: 25px auto;
+    padding: 25px;
+    border-radius: 15px;
+    box-sizing: border-box;
+    width: calc(100% - 24px);
+}
+
+input, select {
+    box-sizing: border-box;
+    width: 100%;
+    padding: 12px;
+    margin: 8px 0 16px;
+    border: 1px solid #ccc;
+    border-radius: 8px;
+}
+
+.azione {
+    background: #d2691e;
+    color: white;
+    border: none;
+    padding: 13px 20px;
+    border-radius: 8px;
+    cursor: pointer;
+}
+
+.pagina {
+    display: none;
+}
+
+#home {
+    display: block;
+}
+
+.ricetta {
+    background: #fff3e0;
+    padding: 15px;
+    margin: 12px 0;
+    border-radius: 10px;
+    overflow-wrap: anywhere;
+}
+
+.ricetta a {
+    color: #a0522d;
+}
+
+.elimina {
+    background: #b83232;
+    color: white;
+    border: none;
+    padding: 8px 12px;
+    border-radius: 6px;
+    cursor: pointer;
+    margin-top: 10px;
+}
+
+#messaggio {
+    font-weight: bold;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+    <h1>🍝 Le Mie Ricette</h1>
+    <p>Il mio ricettario personale</p>
+</header>
+
+<nav>
+    <button onclick="mostra('home')">Home</button>
+    <button onclick="mostra('aggiungi')">Aggiungi ricetta</button>
+    <button onclick="mostra('archivio')">Le mie ricette</button>
+</nav>
+
+<div class="contenitore">
+
+    <section id="home" class="pagina">
+        <h2>Benvenuto nella tua cucina!</h2>
+        <p>Qui puoi raccogliere tutte le ricette
+        che trovi sui social.</p>
+
+        <button class="azione"
+        onclick="mostra('aggiungi')">
+            Aggiungi una ricetta
+        </button>
+    </section>
+
+    <section id="aggiungi" class="pagina">
+
+        <h2>Salva una nuova ricetta</h2>
+
+        <form id="moduloRicetta">
+
+            <label for="nome">Nome della ricetta</label>
+
+            <input
+                id="nome"
+                type="text"
+                placeholder="Es. Avena"
+                required
+            >
+
+            <label for="link">Link del video o post</label>
+
+            <input
+                id="link"
+                type="url"
+                placeholder="https://..."
+                required
+            >
+
+            <label for="categoria">Categoria</label>
+
+            <select id="categoria">
+                <option>Colazioni</option>
+                <option>Antipasti</option>
+                <option>Primi piatti</option>
+                <option>Secondi piatti</option>
+                <option>Contorni</option>
+                <option>Dolci</option>
+                <option>Da provare</option>
+            </select>
+
+            <button class="azione" type="submit">
+                Salva ricetta
+            </button>
+
+        </form>
+
+        <p id="messaggio"></p>
+
+    </section>
+
+    <section id="archivio" class="pagina">
+
+        <h2>Il mio archivio</h2>
+<input
+    type="text"
+    id="ricerca"
+    placeholder="🔍 Cerca una ricetta..."
+    oninput="visualizzaRicette()"
+>
+        <div id="elenco"></div>
+
+    </section>
+
+</div>
+
+<script>
+
+// Recupera le ricette già salvate
+let ricette = [];
+
+try {
+    ricette = JSON.parse(
+        localStorage.getItem("mieRicette") || "[]"
+    );
+
+    if (!Array.isArray(ricette)) {
+        ricette = [];
+    }
+} catch (errore) {
+    ricette = [];
+}
+
+// Cambia pagina
+function mostra(pagina) {
+
+    document.querySelectorAll(".pagina").forEach(function(p) {
+        p.style.display = "none";
+    });
+
+    document.getElementById(pagina).style.display = "block";
+
+    if (pagina === "archivio") {
+        visualizzaRicette();
+    }
+}
+
+// Salva una nuova ricetta
+document.getElementById("moduloRicetta").addEventListener(
+    "submit",
+    function(event) {
+
+        event.preventDefault();
+
+        let nome = document.getElementById("nome").value.trim();
+        let link = document.getElementById("link").value.trim();
+        let categoria = document.getElementById("categoria").value;
+        let messaggio = document.getElementById("messaggio");
+
+        if (nome === "" || link === "") {
+            messaggio.textContent = "Inserisci nome e link!";
+            return;
+        }
+
+        try {
+            let indirizzo = new URL(link);
+
+            if (
+                indirizzo.protocol !== "https:" &&
+                indirizzo.protocol !== "http:"
+            ) {
+                throw new Error("Link non valido");
+            }
+
+        } catch (errore) {
+            messaggio.textContent = "Inserisci un link valido!";
+            return;
+        }
+
+        ricette.push({
+            nome: nome,
+            link: link,
+            categoria: categoria
+        });
+
+        try {
+            localStorage.setItem(
+                "mieRicette",
+                JSON.stringify(ricette)
+            );
+
+        } catch (errore) {
+            ricette.pop();
+            messaggio.textContent =
+                "Errore durante il salvataggio. Riprova.";
+            return;
+        }
+
+        document.getElementById("nome").value = "";
+        document.getElementById("link").value = "";
+
+        messaggio.textContent = "Ricetta salvata con successo! ❤️";
+
+    }
+);
+
+// Mostra le ricette salvate
+
+
+function visualizzaRicette() {
+
+    let elenco = document.getElementById("elenco");
+    let ricerca = document.getElementById("ricerca").value
+        .trim()
+        .toLowerCase();
+
+    elenco.innerHTML = "";
+
+    let filtrate = ricette.filter(function(r) {
+        return r.nome.toLowerCase().includes(ricerca) ||
+               r.categoria.toLowerCase().includes(ricerca);
+    });
+
+    if (filtrate.length === 0) {
+        elenco.textContent = "Nessuna ricetta trovata.";
+        return;
+    }
+
+    filtrate.forEach(function(r) {
+
+        let indice = ricette.indexOf(r);
+
+        let scheda = document.createElement("div");
+        scheda.className = "ricetta";
+
+        let titolo = document.createElement("h3");
+        titolo.textContent = r.nome;
+
+        let categoria = document.createElement("p");
+        categoria.textContent = "Categoria: " + r.categoria;
+
+        let link = document.createElement("a");
+        link.href = r.link;
+        link.textContent = "Apri la ricetta originale";
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+
+        let elimina = document.createElement("button");
+        elimina.className = "elimina";
+        elimina.textContent = "Elimina";
+
+        elimina.onclick = function() {
+            eliminaRicetta(indice);
+        };
+
+        scheda.appendChild(titolo);
+        scheda.appendChild(categoria);
+        scheda.appendChild(link);
+        scheda.appendChild(document.createElement("br"));
+        scheda.appendChild(elimina);
+
+        elenco.appendChild(scheda);
+
+    });
+}
+// Elimina una ricetta
+function eliminaRicetta(indice) {
+
+    ricette.splice(indice, 1);
+
+    localStorage.setItem(
+        "mieRicette",
+        JSON.stringify(ricette)
+    );
+
+    visualizzaRicette();
+}
+
+</script>
+
+</body>
+</html>
