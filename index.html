@@ -9,6 +9,7 @@
 <link rel="icon" type="image/png" href="icona-ricette.png">
 <link rel="apple-touch-icon" href="icona-ricette.png">
 <style>
+[hidden] { display: none !important; }
 body {
     margin: 0;
     font-family: Arial, sans-serif;
@@ -108,13 +109,15 @@ input, select {
     <p>Il mio ricettario personale</p>
 </header>
 
-<nav>
+<div class="contenitore" id="accesso">
+<h2>Accesso personale</h2><form id="login"><label for="email">Email</label><input id="email" type="email" autocomplete="username" required><label for="password">Password</label><input id="password" type="password" autocomplete="current-password" required><button class="azione">Accedi</button></form><p id="stato" role="status">Connessione a Firebase…</p><button class="azione" id="backup">Esporta copia di sicurezza</button><button class="azione" id="uscita" hidden>Esci</button></div>
+<nav id="menu" hidden>
     <button onclick="mostra('home')">Home</button>
     <button onclick="mostra('aggiungi')">Aggiungi ricetta</button>
     <button onclick="mostra('archivio')">Le mie ricette</button>
 </nav>
 
-<div class="contenitore">
+<div class="contenitore" id="appRicette" hidden>
 
     <section id="home" class="pagina">
         <h2>Benvenuto nella tua cucina!</h2>
@@ -219,65 +222,14 @@ function mostra(pagina) {
     }
 }
 
-// Salva una nuova ricetta
-document.getElementById("moduloRicetta").addEventListener(
-    "submit",
-    function(event) {
-
-        event.preventDefault();
-
-        let nome = document.getElementById("nome").value.trim();
-        let link = document.getElementById("link").value.trim();
-        let categoria = document.getElementById("categoria").value;
-        let messaggio = document.getElementById("messaggio");
-
-        if (nome === "" || link === "") {
-            messaggio.textContent = "Inserisci nome e link!";
-            return;
-        }
-
-        try {
-            let indirizzo = new URL(link);
-
-            if (
-                indirizzo.protocol !== "https:" &&
-                indirizzo.protocol !== "http:"
-            ) {
-                throw new Error("Link non valido");
-            }
-
-        } catch (errore) {
-            messaggio.textContent = "Inserisci un link valido!";
-            return;
-        }
-
-        ricette.push({
-            nome: nome,
-            link: link,
-            categoria: categoria
-        });
-
-        try {
-            localStorage.setItem(
-                "mieRicette",
-                JSON.stringify(ricette)
-            );
-
-        } catch (errore) {
-            ricette.pop();
-            messaggio.textContent =
-                "Errore durante il salvataggio. Riprova.";
-            return;
-        }
-
-        document.getElementById("nome").value = "";
-        document.getElementById("link").value = "";
-
-        messaggio.textContent = "Ricetta salvata con successo! ❤️";
-
-    }
-);
-
+document.getElementById("moduloRicetta").addEventListener("submit", async function(event) {
+ event.preventDefault();
+ const nome=document.getElementById("nome").value.trim(), link=document.getElementById("link").value.trim(), categoria=document.getElementById("categoria").value, msg=document.getElementById("messaggio");
+ if(!nome || !valido(link)){msg.textContent="Inserisci nome e link valido!";return;}
+ const btn=event.target.querySelector('button'); btn.disabled=true;
+ try {await window.salvaOnline({nome,link,categoria}); event.target.reset(); msg.textContent="Ricetta salvata online! ❤️";} catch(e){msg.textContent="Salvataggio non confermato. Controlla la connessione.";} finally {btn.disabled=false;}
+});
+function valido(link){try{return ['http:','https:'].includes(new URL(link).protocol)}catch{return false}}
 // Mostra le ricette salvate
 
 
@@ -314,7 +266,7 @@ function visualizzaRicette() {
         categoria.textContent = "Categoria: " + r.categoria;
 
         let link = document.createElement("a");
-        link.href = r.link;
+        link.href = valido(r.link) ? r.link : "#";
         link.textContent = "Apri la ricetta originale";
         link.target = "_blank";
         link.rel = "noopener noreferrer";
@@ -338,19 +290,31 @@ function visualizzaRicette() {
     });
 }
 // Elimina una ricetta
-function eliminaRicetta(indice) {
-
-    ricette.splice(indice, 1);
-
-    localStorage.setItem(
-        "mieRicette",
-        JSON.stringify(ricette)
-    );
-
-    visualizzaRicette();
+async function eliminaRicetta(indice) {
+ const r=ricette[indice]; if(!r || !confirm("Eliminare questa ricetta da tutti i dispositivi?"))return;
+ try{await window.eliminaOnline(r.id)}catch(e){alert("Eliminazione non confermata. Controlla la connessione.")}
 }
-
+const locali=ricette.filter(r=>r && typeof r.nome==='string' && typeof r.categoria==='string' && valido(r.link));
+function esporta(){const dati=[...locali,...ricette].map(({nome,link,categoria})=>({nome,link,categoria})); const unici=[...new Map(dati.map(r=>[JSON.stringify(r),r])).values()];const url=URL.createObjectURL(new Blob([JSON.stringify(unici,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='ricette-backup.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
+document.getElementById('backup').onclick=esporta;
 </script>
 
+<script type="module">
+import {initializeApp} from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js';
+import {getAuth,signInWithEmailAndPassword,onAuthStateChanged,signOut} from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js';
+import {getFirestore,collection,doc,setDoc,deleteDoc,onSnapshot,serverTimestamp} from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js';
+const app=initializeApp({apiKey:'AIzaSyC6gs4eWfoXnIcxuV0DW3o_0t33vA7oPvg',authDomain:'le-mie-ricette-67f5e.firebaseapp.com',projectId:'le-mie-ricette-67f5e',appId:'1:260626148587:web:564308818cba188aed22ae'});
+const auth=getAuth(app),db=getFirestore(app), $=id=>document.getElementById(id), uid='NKDS8VzgJSXrOjU9H7cXmoZEEsu1';
+let stop, col;
+$('stato').textContent='Accedi con il tuo account Firebase.';
+$('login').onsubmit=async e=>{e.preventDefault();try{await signInWithEmailAndPassword(auth,$('email').value,$('password').value);$('password').value='';}catch{ $('stato').textContent='Accesso non riuscito. Controlla email, password e connessione.';}};
+$('uscita').onclick=()=>signOut(auth);
+window.salvaOnline=async r=>{if(!col)throw Error();await setDoc(doc(col),{...r,creata:serverTimestamp()});};
+window.eliminaOnline=async id=>{if(!col||!id)throw Error();await deleteDoc(doc(col,id));};
+async function importa(){if(!col)return;for(const r of locali){const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify([r.nome,r.link,r.categoria])));const id='locale-'+Array.from(new Uint8Array(bytes),b=>b.toString(16).padStart(2,'0')).join('');await setDoc(doc(col,id),{nome:r.nome,link:r.link,categoria:r.categoria},{merge:true});}localStorage.setItem('mieRicetteImportate','1');}
+onAuthStateChanged(auth,async user=>{if(stop)stop();col=null;ricette=[]; $('menu').hidden=true;$('appRicette').hidden=true;$('login').hidden=false;$('uscita').hidden=true; if(!user){$('stato').textContent='Accedi con il tuo account.';return;}if(user.uid!==uid){await signOut(auth);return;} $('login').hidden=true;$('uscita').hidden=false;col=collection(db,'utenti',uid,'ricette');$('stato').textContent='Connessione archivio…';
+try{if(locali.length&&!localStorage.getItem('mieRicetteImportate'))await importa();}catch{$('stato').textContent='Importazione non riuscita. Esporta la copia locale e riprova.';return;}
+stop=onSnapshot(col,{includeMetadataChanges:true},snap=>{ricette=snap.docs.map(d=>({...d.data(),id:d.id})).filter(r=>typeof r.nome==='string'&&typeof r.categoria==='string'&&valido(r.link));$('menu').hidden=false;$('appRicette').hidden=false;$('stato').textContent=snap.metadata.fromCache?'Archivio offline: dati non verificati':'Archivio sincronizzato';visualizzaRicette();},()=>{$('stato').textContent='Archivio non accessibile. Controlla le regole Firebase.';});});
+</script>
 </body>
 </html>
