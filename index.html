@@ -110,7 +110,9 @@ input, select {
 </header>
 
 <div class="contenitore" id="accesso">
-<h2>Accesso personale</h2><form id="login"><label for="email">Email</label><input id="email" type="email" autocomplete="username" required><label for="password">Password</label><input id="password" type="password" autocomplete="current-password" required><button class="azione">Accedi</button></form><p id="stato" role="status">Connessione a Firebase…</p><button class="azione" id="backup">Esporta copia di sicurezza</button><button class="azione" id="uscita" hidden>Esci</button></div>
+<h2>Accesso personale</h2>
+<form id="login"><label for="email">Email</label><input id="email" type="email" autocomplete="username" required><label for="password">Password</label><input id="password" type="password" autocomplete="current-password" required><button class="azione" type="submit">Accedi</button> <button class="azione" type="button" id="registra">Registrati</button> <button class="azione" type="button" id="reset">Password dimenticata</button></form>
+<p id="account"></p><p id="stato" role="status">Connessione a Firebase…</p><button class="azione" id="backup" hidden>Esporta copia di sicurezza</button> <button class="azione" id="uscita" hidden>Esci</button> <button class="azione" id="condividi">Condividi app</button></div>
 <nav id="menu" hidden>
     <button onclick="mostra('home')">Home</button>
     <button onclick="mostra('aggiungi')">Aggiungi ricetta</button>
@@ -193,20 +195,7 @@ input, select {
 
 <script>
 
-// Recupera le ricette già salvate
 let ricette = [];
-
-try {
-    ricette = JSON.parse(
-        localStorage.getItem("mieRicette") || "[]"
-    );
-
-    if (!Array.isArray(ricette)) {
-        ricette = [];
-    }
-} catch (errore) {
-    ricette = [];
-}
 
 // Cambia pagina
 function mostra(pagina) {
@@ -294,27 +283,28 @@ async function eliminaRicetta(indice) {
  const r=ricette[indice]; if(!r || !confirm("Eliminare questa ricetta da tutti i dispositivi?"))return;
  try{await window.eliminaOnline(r.id)}catch(e){alert("Eliminazione non confermata. Controlla la connessione.")}
 }
-const locali=ricette.filter(r=>r && typeof r.nome==='string' && typeof r.categoria==='string' && valido(r.link));
-function esporta(){const dati=[...locali,...ricette].map(({nome,link,categoria})=>({nome,link,categoria})); const unici=[...new Map(dati.map(r=>[JSON.stringify(r),r])).values()];const url=URL.createObjectURL(new Blob([JSON.stringify(unici,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='ricette-backup.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
+function esporta(){const dati=ricette.map(({nome,link,categoria})=>({nome,link,categoria}));const url=URL.createObjectURL(new Blob([JSON.stringify(dati,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='ricette-backup.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
 document.getElementById('backup').onclick=esporta;
+document.getElementById('condividi').onclick=async()=>{const url='https://boc-app.github.io/le-mie-ricette/';try{if(navigator.share){await navigator.share({title:'Le Mie Ricette',url});}else if(navigator.clipboard){await navigator.clipboard.writeText(url);alert('Link copiato!');}else{prompt('Copia il link:',url);}}catch(e){if(e.name!=='AbortError')prompt('Copia il link:',url);}};
 </script>
 
 <script type="module">
 import {initializeApp} from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js';
-import {getAuth,signInWithEmailAndPassword,onAuthStateChanged,signOut} from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js';
+import {getAuth,signInWithEmailAndPassword,onAuthStateChanged,signOut,createUserWithEmailAndPassword,sendPasswordResetEmail} from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js';
 import {getFirestore,collection,doc,setDoc,deleteDoc,onSnapshot,serverTimestamp} from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js';
 const app=initializeApp({apiKey:'AIzaSyC6gs4eWfoXnIcxuV0DW3o_0t33vA7oPvg',authDomain:'le-mie-ricette-67f5e.firebaseapp.com',projectId:'le-mie-ricette-67f5e',appId:'1:260626148587:web:564308818cba188aed22ae'});
-const auth=getAuth(app),db=getFirestore(app), $=id=>document.getElementById(id), uid='NKDS8VzgJSXrOjU9H7cXmoZEEsu1';
-let stop, col;
-$('stato').textContent='Accedi con il tuo account Firebase.';
-$('login').onsubmit=async e=>{e.preventDefault();try{await signInWithEmailAndPassword(auth,$('email').value,$('password').value);$('password').value='';}catch{ $('stato').textContent='Accesso non riuscito. Controlla email, password e connessione.';}};
-$('uscita').onclick=()=>signOut(auth);
-window.salvaOnline=async r=>{if(!col)throw Error();await setDoc(doc(col),{...r,creata:serverTimestamp()});};
-window.eliminaOnline=async id=>{if(!col||!id)throw Error();await deleteDoc(doc(col,id));};
-async function importa(){if(!col)return;for(const r of locali){const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify([r.nome,r.link,r.categoria])));const id='locale-'+Array.from(new Uint8Array(bytes),b=>b.toString(16).padStart(2,'0')).join('');await setDoc(doc(col,id),{nome:r.nome,link:r.link,categoria:r.categoria},{merge:true});}localStorage.setItem('mieRicetteImportate','1');}
-onAuthStateChanged(auth,async user=>{if(stop)stop();col=null;ricette=[]; $('menu').hidden=true;$('appRicette').hidden=true;$('login').hidden=false;$('uscita').hidden=true; if(!user){$('stato').textContent='Accedi con il tuo account.';return;}if(user.uid!==uid){await signOut(auth);return;} $('login').hidden=true;$('uscita').hidden=false;col=collection(db,'utenti',uid,'ricette');$('stato').textContent='Connessione archivio…';
-try{if(locali.length&&!localStorage.getItem('mieRicetteImportate'))await importa();}catch{$('stato').textContent='Importazione non riuscita. Esporta la copia locale e riprova.';return;}
-stop=onSnapshot(col,{includeMetadataChanges:true},snap=>{ricette=snap.docs.map(d=>({...d.data(),id:d.id})).filter(r=>typeof r.nome==='string'&&typeof r.categoria==='string'&&valido(r.link));$('menu').hidden=false;$('appRicette').hidden=false;$('stato').textContent=snap.metadata.fromCache?'Archivio offline: dati non verificati':'Archivio sincronizzato';visualizzaRicette();},()=>{$('stato').textContent='Archivio non accessibile. Controlla le regole Firebase.';});});
+const auth=getAuth(app),db=getFirestore(app), $=id=>document.getElementById(id);
+let stop, col, ready=false, generation=0, busy=false;
+$('stato').textContent='Accedi o crea il tuo account.';
+async function accesso(registra){if(busy)return;if(!$('login').reportValidity())return;if(registra && $('password').value.length<6){$('stato').textContent='Scegli una password di almeno 6 caratteri.';return;}busy=true;try{const fn=registra?createUserWithEmailAndPassword:signInWithEmailAndPassword;await fn(auth,$('email').value.trim(),$('password').value);$('password').value='';}catch(e){$('stato').textContent=registra?'Registrazione non riuscita. Se hai già un account, accedi o recupera la password.':'Accesso non riuscito. Controlla email, password e connessione.';}finally{busy=false;}}
+$('login').onsubmit=e=>{e.preventDefault();accesso(false);};
+$('registra').onclick=()=>accesso(true);
+$('reset').onclick=async()=>{if(busy)return;if(!$('email').value.trim()||!$('email').reportValidity()){$('stato').textContent='Inserisci la tua email.';return;}busy=true;try{await sendPasswordResetEmail(auth,$('email').value.trim());$('stato').textContent='Se esiste un account, controlla la posta e lo spam per recuperare la password.';}catch{$('stato').textContent='Richiesta non riuscita. Riprova più tardi.';}finally{busy=false;}};
+$('uscita').onclick=async()=>{try{await signOut(auth);}catch{alert('Uscita non riuscita. Riprova.');}};
+window.salvaOnline=async r=>{if(!col||!ready)throw Error();await setDoc(doc(col),{...r,creata:serverTimestamp()});};
+window.eliminaOnline=async id=>{if(!col||!ready||!id)throw Error();await deleteDoc(doc(col,id));};
+onAuthStateChanged(auth,user=>{const token=++generation;if(stop)stop();stop=null;col=null;ready=false;ricette=[];$('elenco').replaceChildren();$('moduloRicetta').reset();$('ricerca').value='';$('messaggio').textContent='';mostra('home');$('menu').hidden=true;$('appRicette').hidden=true;$('backup').hidden=true;$('login').hidden=!!user;$('uscita').hidden=!user;$('account').textContent=user?user.email:'';if(!user){$('stato').textContent='Accedi o crea il tuo account.';return;}col=collection(db,'utenti',user.uid,'ricette');$('stato').textContent='Connessione archivio…';
+stop=onSnapshot(col,{includeMetadataChanges:true},snap=>{if(token!==generation)return;ready=!snap.metadata.fromCache&&!snap.metadata.hasPendingWrites;ricette=snap.docs.map(d=>({...d.data(),id:d.id})).filter(r=>typeof r.nome==='string'&&typeof r.categoria==='string'&&valido(r.link));$('menu').hidden=false;$('appRicette').hidden=false;$('backup').hidden=!ready;$('stato').textContent=ready?'Archivio sincronizzato':'Archivio in attesa di sincronizzazione';visualizzaRicette();},()=>{if(token!==generation)return;ready=false;ricette=[];$('elenco').replaceChildren();$('menu').hidden=true;$('appRicette').hidden=true;$('backup').hidden=true;$('stato').textContent='Archivio non accessibile. Controlla le regole Firebase.';});});
 </script>
 </body>
 </html>
