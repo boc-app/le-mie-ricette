@@ -118,7 +118,7 @@ nav{display:flex;gap:8px;max-width:680px;width:calc(100% - 32px);margin:20px aut
     placeholder="🔍 Cerca una ricetta..."
     oninput="visualizzaRicette()"
 >
-        <div id="categorie"></div>
+        <p style="font-size:13px">Le anteprime TikTok vengono richieste a TikWM usando i link pubblici delle ricette. Se non disponibili, resta il simbolo della categoria.</p><div id="categorie"></div>
         <button type="button" class="azione" id="tornaCategorie" hidden>← Torna alle categorie</button>
         <h3 id="titoloCategoria" hidden></h3>
         <div id="elenco"></div>
@@ -163,22 +163,45 @@ function valido(link){try{return ['http:','https:'].includes(new URL(link).proto
 
 // Anteprime: solo link pubblici dei social supportati, caricamento su richiesta visiva.
 const osservatoreFoto = new IntersectionObserver(entries=>{for(const e of entries){if(e.isIntersecting){osservatoreFoto.unobserve(e.target);caricaFoto(e.target);}}},{rootMargin:'80px'});
-function caricaFoto(box){
+const cacheFoto = new Map();
+let codaFoto = Promise.resolve();
+function fotoTikTok(url){
+ if(cacheFoto.has(url))return cacheFoto.get(url);
+ const richiesta=codaFoto.then(async()=>{
+  const risposta=await fetch('https://www.tikwm.com/api/?url='+encodeURIComponent(url),{signal:AbortSignal.timeout(15000),credentials:'omit',referrerPolicy:'no-referrer'});
+  if(!risposta.ok)throw Error('Servizio non disponibile');
+  const j=await risposta.json();
+  if(j.code!==0)throw Error('Anteprima non disponibile');
+  const foto=new URL(j.data.cover || j.data.origin_cover,'https://www.tikwm.com');
+  if(foto.protocol!=='https:')throw Error('Foto non valida');
+  return foto.href;
+ });
+ codaFoto=richiesta.catch(()=>{}).then(()=>new Promise(r=>setTimeout(r,1100)));
+ cacheFoto.set(url,richiesta);
+ richiesta.catch(()=>cacheFoto.delete(url));
+ return richiesta;
+}
+async function caricaFoto(box){
  if(!box.isConnected)return;
  const img=box.querySelector('img'), url=box.dataset.url;
  if(!url)return;
- img.onload=()=>{box.querySelector('small').textContent='Anteprima originale';};
- img.onerror=()=>{img.removeAttribute('src');};
- img.src=url;
+ try{
+  const foto=await fotoTikTok(url);
+  if(!box.isConnected)return;
+  img.onload=()=>{box.querySelector('small').textContent='Anteprima originale';};
+  img.onerror=()=>{img.removeAttribute('src');cacheFoto.delete(url);};
+  img.src=foto;
+ }catch{}
 }
+
 function creaAnteprima(r){
  const box=document.createElement('div');box.className='anteprima';
  const simboli={'Colazioni':'🥐','Antipasti':'🍅','Primi piatti':'🍝','Secondi piatti':'🍗','Contorni':'🥗','Dolci':'🍰','Da provare':'🍴'};
  const span=document.createElement('span');span.textContent=simboli[r.categoria]||'🍴';span.setAttribute('aria-hidden','true');box.append(span);
  const nota=document.createElement('small');nota.textContent='Immagine illustrativa';
  const img=document.createElement('img');img.alt='Anteprima della ricetta';img.referrerPolicy='no-referrer';box.append(img,nota);
- try{const u=new URL(r.link);if(u.protocol==='https:'&&['instagram.com','www.instagram.com','tiktok.com','www.tiktok.com','vm.tiktok.com','vt.tiktok.com'].includes(u.hostname)){
- u.search='';u.hash='';box.dataset.url='https://api.microlink.io/?url='+encodeURIComponent(u.href)+'&embed=image.url';
+ try{const u=new URL(r.link);if(u.protocol==='https:'&&['tiktok.com','www.tiktok.com','vm.tiktok.com','vt.tiktok.com'].includes(u.hostname)){
+ u.search='';u.hash='';box.dataset.url=u.href;
  osservatoreFoto.observe(box);
  }}catch{}
  return box;
