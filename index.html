@@ -9,96 +9,25 @@
 <link rel="icon" type="image/png" href="icona-ricette.png">
 <link rel="apple-touch-icon" href="icona-ricette.png">
 <style>
-[hidden] { display: none !important; }
-body {
-    margin: 0;
-    font-family: Arial, sans-serif;
-    background: #fff3e0;
-    color: #333;
-}
-
-header {
-    background: #8b4513;
-    color: white;
-    padding: 22px;
-    text-align: center;
-}
-
-nav {
-    background: #663311;
-    padding: 12px;
-    text-align: center;
-}
-
-nav button {
-    padding: 12px 18px;
-    margin: 4px;
-    border: none;
-    border-radius: 8px;
-    cursor: pointer;
-}
-
-.contenitore {
-    background: white;
-    max-width: 600px;
-    margin: 25px auto;
-    padding: 25px;
-    border-radius: 15px;
-    box-sizing: border-box;
-    width: calc(100% - 24px);
-}
-
-input, select {
-    box-sizing: border-box;
-    width: 100%;
-    padding: 12px;
-    margin: 8px 0 16px;
-    border: 1px solid #ccc;
-    border-radius: 8px;
-}
-
-.azione {
-    background: #d2691e;
-    color: white;
-    border: none;
-    padding: 13px 20px;
-    border-radius: 8px;
-    cursor: pointer;
-}
-
-.pagina {
-    display: none;
-}
-
-#home {
-    display: block;
-}
-
-.ricetta {
-    background: #fff3e0;
-    padding: 15px;
-    margin: 12px 0;
-    border-radius: 10px;
-    overflow-wrap: anywhere;
-}
-
-.ricetta a {
-    color: #a0522d;
-}
-
-.elimina {
-    background: #b83232;
-    color: white;
-    border: none;
-    padding: 8px 12px;
-    border-radius: 6px;
-    cursor: pointer;
-    margin-top: 10px;
-}
-
-#messaggio {
-    font-weight: bold;
-}
+[hidden]{display:none!important}
+:root{color-scheme:light;--green:#59765b;--forest:#354c3d;--cream:#f7f5ed;--line:#dce4d8}
+*{box-sizing:border-box}body{margin:0;background:var(--cream);color:var(--forest);font-family:system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;line-height:1.55;padding-bottom:32px}
+header{text-align:center;padding:36px 20px 30px;background:linear-gradient(135deg,#e4ebdd,#f7f5ed);border-bottom:1px solid var(--line)}
+header h1{font-family:Georgia,serif;font-size:clamp(30px,6vw,48px);letter-spacing:-1.5px;margin:0}header p{margin:6px 0 0;color:#526652}
+.contenitore{background:white;max-width:680px;width:calc(100% - 32px);margin:20px auto;padding:clamp(20px,4vw,32px);border:1px solid var(--line);border-radius:24px;box-shadow:0 8px 30px #354c3d0b}
+h2{font-family:Georgia,serif;font-size:26px;line-height:1.2;margin:0 0 18px}h3{margin:0 0 8px;font-size:19px}p{margin:8px 0 18px}label{font-weight:650;font-size:14px}
+input,select{width:100%;padding:14px;margin:6px 0 18px;border:1px solid #cbd6c8;border-radius:12px;background:#fafbf8;color:var(--forest);font:inherit;font-size:16px}input:focus,select:focus{outline:2px solid var(--green);outline-offset:2px}
+button{font:inherit;font-weight:650;cursor:pointer;min-height:44px;transition:background .15s,transform .15s}button:active{transform:scale(.98)}button:focus-visible,a:focus-visible{outline:3px solid #8da78c;outline-offset:3px}button:disabled{opacity:.55;cursor:wait}
+.azione{background:var(--green);color:white;border:1px solid transparent;padding:12px 18px;border-radius:13px;margin:4px 3px 4px 0}.azione:hover{background:var(--forest)}
+#registra,#backup,#condividi,#uscita{background:#e4ebdd;color:var(--forest);border-color:var(--line)}#reset{background:transparent;color:var(--forest);text-decoration:underline;padding-inline:8px}#registra:hover,#backup:hover,#condividi:hover,#uscita:hover{background:#d5e1d0}
+#account{overflow-wrap:anywhere;font-weight:650}#account:empty{display:none}#stato{background:#edf3e9;border-radius:12px;padding:10px 14px;font-size:14px;color:var(--forest)}
+nav{display:flex;gap:8px;max-width:680px;width:calc(100% - 32px);margin:20px auto;padding:6px;background:#e4ebdd;border-radius:17px}nav button{flex:1;background:white;color:var(--forest);border:0;border-radius:12px;padding:10px 6px;font-size:14px}nav button:hover{background:#d5e1d0}
+.pagina{display:none}#home{display:block}#home{padding:8px 0}#home h2{font-size:clamp(26px,5vw,36px)}#home .azione{width:100%;margin-top:12px}#home .secondaria{background:#e4ebdd;color:var(--forest)}
+.hero{display:flex;align-items:center;justify-content:center;gap:18px;background:linear-gradient(135deg,#e4ebdd,#f5eddb);border-radius:20px;min-height:120px;margin-bottom:24px;font-size:42px;letter-spacing:5px}
+.ricetta{background:#fafbf8;border:1px solid var(--line);border-left:4px solid var(--green);padding:20px;margin:12px 0;border-radius:16px;overflow-wrap:anywhere}.ricetta p{font-size:14px;color:#526652;margin:0 0 14px}.ricetta a{color:var(--forest);font-weight:650;text-underline-offset:3px}.elimina{background:#f8e9e5;color:#963c31;border:1px solid #eed4ce;padding:8px 14px;border-radius:10px;margin-top:14px}#messaggio{font-weight:650}
+@media(max-width:480px){header{padding:26px 16px 22px}.contenitore{margin:14px auto}nav{margin:14px auto}#login .azione{width:100%;margin-right:0}#backup,#condividi,#uscita{font-size:13px;padding:10px 12px}}
+.anteprima{position:relative;display:grid;place-items:center;aspect-ratio:16/9;overflow:hidden;border-radius:12px;background:linear-gradient(135deg,#e1ebdc,#f4e8d5);margin-bottom:14px}.anteprima span{font-size:52px}.anteprima img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.anteprima small{position:absolute;bottom:6px;right:8px;background:#fff;padding:4px 8px;border-radius:8px;color:#354c3d}.anteprima img:not([src]){display:none}
+#categorie{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:12px 0}.categoria-card{display:flex;flex-direction:column;align-items:center;gap:4px;padding:18px 8px;background:#fafbf8;border:1px solid var(--line);border-radius:16px;color:var(--forest)}.categoria-card:hover{background:#e4ebdd}.categoria-card span{font-size:30px}.categoria-card small{font-weight:400}.categoria-card:last-child{background:#e4ebdd}#tornaCategorie{background:#e4ebdd;color:var(--forest);margin-bottom:14px}#titoloCategoria{margin-top:8px}
 </style>
 </head>
 
@@ -122,6 +51,7 @@ input, select {
 <div class="contenitore" id="appRicette" hidden>
 
     <section id="home" class="pagina">
+        <div class="hero" aria-hidden="true">🌿 🍅 🍝</div>
         <h2>Benvenuto nella tua cucina!</h2>
         <p>Qui puoi raccogliere tutte le ricette
         che trovi sui social.</p>
@@ -130,6 +60,7 @@ input, select {
         onclick="mostra('aggiungi')">
             Aggiungi una ricetta
         </button>
+        <button class="azione secondaria" onclick="mostra('archivio')">Le mie ricette</button>
     </section>
 
     <section id="aggiungi" class="pagina">
@@ -187,6 +118,9 @@ input, select {
     placeholder="🔍 Cerca una ricetta..."
     oninput="visualizzaRicette()"
 >
+        <div id="categorie"></div>
+        <button type="button" class="azione" id="tornaCategorie" hidden>← Torna alle categorie</button>
+        <h3 id="titoloCategoria" hidden></h3>
         <div id="elenco"></div>
 
     </section>
@@ -196,6 +130,9 @@ input, select {
 <script>
 
 let ricette = [];
+let categoriaScelta = null;
+const categorieBase = [['Colazioni','🥐'],['Antipasti','🥖'],['Primi piatti','🍝'],['Secondi piatti','🍗'],['Contorni','🥗'],['Dolci','🍰'],['Da provare','⭐']];
+document.getElementById('tornaCategorie').onclick=()=>{categoriaScelta=null;document.getElementById('ricerca').value='';visualizzaRicette();};
 
 // Cambia pagina
 function mostra(pagina) {
@@ -206,6 +143,8 @@ function mostra(pagina) {
 
     document.getElementById(pagina).style.display = "block";
 
+    categoriaScelta=null;
+    document.getElementById("ricerca").value="";
     if (pagina === "archivio") {
         visualizzaRicette();
     }
@@ -222,6 +161,29 @@ function valido(link){try{return ['http:','https:'].includes(new URL(link).proto
 // Mostra le ricette salvate
 
 
+// Anteprime: solo link pubblici dei social supportati, caricamento su richiesta visiva.
+const osservatoreFoto = new IntersectionObserver(entries=>{for(const e of entries){if(e.isIntersecting){osservatoreFoto.unobserve(e.target);caricaFoto(e.target);}}},{rootMargin:'80px'});
+function caricaFoto(box){
+ if(!box.isConnected)return;
+ const img=box.querySelector('img'), url=box.dataset.url;
+ if(!url)return;
+ img.onload=()=>{box.querySelector('small').textContent='Anteprima originale';};
+ img.onerror=()=>{img.removeAttribute('src');};
+ img.src=url;
+}
+function creaAnteprima(r){
+ const box=document.createElement('div');box.className='anteprima';
+ const simboli={'Colazioni':'🥐','Antipasti':'🍅','Primi piatti':'🍝','Secondi piatti':'🍗','Contorni':'🥗','Dolci':'🍰','Da provare':'🍴'};
+ const span=document.createElement('span');span.textContent=simboli[r.categoria]||'🍴';span.setAttribute('aria-hidden','true');box.append(span);
+ const nota=document.createElement('small');nota.textContent='Immagine illustrativa';
+ const img=document.createElement('img');img.alt='Anteprima della ricetta';img.referrerPolicy='no-referrer';box.append(img,nota);
+ try{const u=new URL(r.link);if(u.protocol==='https:'&&['instagram.com','www.instagram.com','tiktok.com','www.tiktok.com','vm.tiktok.com','vt.tiktok.com'].includes(u.hostname)){
+ u.search='';u.hash='';box.dataset.url='https://api.microlink.io/?url='+encodeURIComponent(u.href)+'&embed=image.url';
+ osservatoreFoto.observe(box);
+ }}catch{}
+ return box;
+}
+
 function visualizzaRicette() {
 
     let elenco = document.getElementById("elenco");
@@ -229,11 +191,28 @@ function visualizzaRicette() {
         .trim()
         .toLowerCase();
 
+    elenco.querySelectorAll(".anteprima").forEach(e=>osservatoreFoto.unobserve(e));
     elenco.innerHTML = "";
 
+    const griglia=document.getElementById('categorie'), torna=document.getElementById('tornaCategorie'), titoloCat=document.getElementById('titoloCategoria');
+    const menuCategorie=categoriaScelta===null&&!ricerca;
+    griglia.hidden=!menuCategorie; torna.hidden=menuCategorie; titoloCat.hidden=menuCategorie;
+    griglia.replaceChildren();
+    if(menuCategorie){
+        const extra=[...new Set(ricette.map(r=>r.categoria))].filter(c=>!categorieBase.some(x=>x[0]===c)).map(c=>[c,'🍴']);
+        for(const [nome,icona] of [...categorieBase,...extra,[null,'📚']]){
+            const b=document.createElement('button');b.type='button';b.className='categoria-card';
+            const i=document.createElement('span');i.textContent=icona;i.setAttribute('aria-hidden','true');
+            const n=document.createElement('strong');n.textContent=nome===null?'Tutte le ricette':nome;
+            const count=nome===null?ricette.length:ricette.filter(r=>r.categoria===nome).length;
+            const c=document.createElement('small');c.textContent=count+(count===1?' ricetta':' ricette');
+            b.append(i,n,c);b.onclick=()=>{categoriaScelta=nome===null?false:nome;visualizzaRicette();};griglia.append(b);
+        }
+        return;
+    }
+    titoloCat.textContent=typeof categoriaScelta==='string'?categoriaScelta:ricerca?'Risultati della ricerca':'Tutte le ricette';
     let filtrate = ricette.filter(function(r) {
-        return r.nome.toLowerCase().includes(ricerca) ||
-               r.categoria.toLowerCase().includes(ricerca);
+        return (typeof categoriaScelta!=="string" || r.categoria===categoriaScelta) && (r.nome.toLowerCase().includes(ricerca) || r.categoria.toLowerCase().includes(ricerca));
     });
 
     if (filtrate.length === 0) {
@@ -268,6 +247,7 @@ function visualizzaRicette() {
             eliminaRicetta(indice);
         };
 
+        scheda.appendChild(creaAnteprima(r));
         scheda.appendChild(titolo);
         scheda.appendChild(categoria);
         scheda.appendChild(link);
